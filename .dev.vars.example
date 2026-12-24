@@ -1,0 +1,2 @@
+# Local dev only (gitignored). Copy to .dev.vars.
+MONITOR_API=https://ms.clc.ccwu.cc

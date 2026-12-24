@@ -1,0 +1,25 @@
+# MirrorGate auto-router Worker.
+#
+# Deploy:
+#   cd <repo>
+#   npx wrangler deploy
+# Then attach a custom domain/route, e.g. router.clc.ccwu.cc (zone route).
+#
+# The Worker reads the live monitor baseline from MONITOR_API (default
+# https://ms.clc.ccwu.cc) and caches it in the RTR_CACHE KV namespace. Create
+# the namespace once:
+#   npx wrangler kv namespace create RTR_CACHE
+# and paste the returned id below.
+
+name = "mirrorgate-router"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[[kv_namespaces]]
+binding = "RTR_CACHE"
+id = "d1dfedb36ff7435bad6601a220fbf684"
+
+[vars]
+# Monitor station baseline source. Point at your own ms.<domain> deployment.
+MONITOR_API = "https://ms.clc.ccwu.cc"
