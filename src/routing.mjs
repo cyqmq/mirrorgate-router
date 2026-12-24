@@ -75,4 +75,25 @@ export function findByVia(mirrors, via) {
   );
 }
 
+/**
+ * Resolve the raw GitHub URL from a request: /r/<owner>/<repo>/<path> or
+ * /r/<github-host>/<path>, or ?url=<encoded> (compat with the go. Worker).
+ * Returns the https GitHub URL string, or null.
+ */
+export function resolveURL(requestURL, pathname) {
+  const u = requestURL.searchParams.get("url");
+  if (u) return u;
+  let segs = pathname.split("/").filter(Boolean);
+  if (segs.length === 0) return null;
+  // /r/<host>/<path> and /r/<owner>/<repo>/<path>: drop the literal "r".
+  if (segs[0] === "r") segs = segs.slice(1);
+  if (segs.length === 0) return null;
+  // /r/<github-host>/<path> keeps the original host (raw./codeload./gist.).
+  const first = segs[0];
+  if (core.isGitHubHost(first)) {
+    return "https://" + first + "/" + segs.slice(1).join("/");
+  }
+  return "https://github.com/" + segs.join("/");
+}
+
 export { core };

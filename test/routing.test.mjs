@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { applyBaseline, parseURL, route, findByVia } from "../src/routing.mjs";
+import { applyBaseline, parseURL, route, findByVia, resolveURL } from "../src/routing.mjs";
 
 const data = JSON.parse(readFileSync(new URL("../src/mirrors.json", import.meta.url), "utf8"));
 const MIRRORS = data.mirrors;
@@ -74,4 +74,15 @@ test("parseURL accepts GitHub hosts, rejects others", () => {
   assert.ok(parseURL("https://gist.github.com/user/id"));
   assert.equal(parseURL("https://example.com/x"), null);
   assert.equal(parseURL("not a url"), null);
+});
+
+test("resolveURL builds github URLs from /r/<path> and query forms", () => {
+  const q = (s) => new URL("https://router.test" + s);
+  assert.equal(resolveURL(q("/r/owner/repo/releases/download/v1/app.zip"), "/r/owner/repo/releases/download/v1/app.zip"),
+    "https://github.com/owner/repo/releases/download/v1/app.zip");
+  assert.equal(resolveURL(q("/r/raw.githubusercontent.com/o/r/main/f.txt"), "/r/raw.githubusercontent.com/o/r/main/f.txt"),
+    "https://raw.githubusercontent.com/o/r/main/f.txt");
+  assert.equal(resolveURL(q("/r?url=" + encodeURIComponent("https://github.com/o/r")), "/r"),
+    "https://github.com/o/r");
+  assert.equal(resolveURL(q("/r"), "/r"), null);
 });

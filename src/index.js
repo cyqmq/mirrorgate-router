@@ -16,7 +16,7 @@
  * The redirect target is always a mirror URL built from the trusted catalog.
  */
 import mirrorsJson from "./mirrors.json";
-import { applyBaseline, parseURL, route, findByVia, core } from "./routing.mjs";
+import { applyBaseline, parseURL, route, findByVia, resolveURL, core } from "./routing.mjs";
 
 const MIRRORS = mirrorsJson.mirrors || [];
 const CACHE_KEY = "baseline";
@@ -88,20 +88,6 @@ async function loadBaseline(env) {
     }
   }
   return cached || { at: 0, map: {}, stale: true };
-}
-
-function resolveURL(requestURL, pathname) {
-  // /r?url=... and /?url=... (compat with the go. Worker's query form).
-  const u = requestURL.searchParams.get("url");
-  if (u) return u;
-  const segs = pathname.split("/").filter(Boolean);
-  if (segs.length === 0) return null;
-  // /r/<host>/<path> for a GitHub host, else github.com/<path>.
-  const first = segs[0];
-  if (core.isGitHubHost(first)) {
-    return "https://" + first + "/" + segs.slice(1).join("/");
-  }
-  return "https://github.com/" + segs.join("/");
 }
 
 export default {
