@@ -4,11 +4,12 @@
 （独立 Worker + 独立 KV + 独立子域 `router.<域名>`）。它与静态路由页（主仓库控制台）**解耦**：
 页面负责展示/交互，本模块负责**按实时监测基线做动态路由决策**。
 
-体系分治为「**主仓库（路由控制台）/ 监测站 / 本自动路由模块**」三个仓库：
+体系分治为「**引擎 / 主仓库（路由控制台）/ 监测站 / 自动路由**」四个仓库：
 
 | 仓库 | 角色 | 子域 |
 | --- | --- | --- |
-| [`cyqmq/mirrorgate`](https://github.com/cyqmq/mirrorgate)（主） | 路由控制台 + `go.` 短链 Worker + `cmd/sitegen` | `mirror.<域名>`、`go.<域名>` |
+| [`cyqmq/mirrorgate-go`](https://github.com/cyqmq/mirrorgate-go)（引擎） | Go 引擎：`core/`（路由/评分/探测）+ CLI + `cmd/sitegen` + 网关 + C ABI + 移动绑定 + 权威 `core.js` | —（库/CLI，无子域） |
+| [`cyqmq/mirrorgate`](https://github.com/cyqmq/mirrorgate)（主） | 路由控制台 + `go.` 短链 Worker + 数据管线（sitegen 来自引擎仓库） | `mirror.<域名>`、`go.<域名>` |
 | [`cyqmq/mirrorgate-monitor`](https://github.com/cyqmq/mirrorgate-monitor)（监测站） | Cron 探测 + D1 实时 + MySQL 归档 + 仪表盘 | `ms.<域名>` |
 | **本仓库** `cyqmq/mirrorgate-router`（自动路由） | 动态路由 Worker（读实时基线选镜像） | `router.<域名>` |
 
@@ -18,9 +19,9 @@
 
 `mirrorgate-router` 是一个零依赖 Cloudflare Worker，把 GitHub URL 302 到**当前最佳镜像**，
 判断依据是**监测站的实时权威基线**（`ms.<域名>/api/baseline`，Worker 每 5 分钟探测），
-并在 KV 里短缓存（120s）。路由决策复用 mirrorgate 的**共享决策库**（`src/core.cjs`，
-从 `mirrorgate/site/assets/core.js` 同步，纯函数：`parseGitHubInput` + `mirrorURL` + `rankCandidates`），
-因此评分/排序/熔断语义与路由页、`go.` Worker **完全一致**。
+并在 KV 里短缓存（120s）。路由决策复用 mirrorgate 引擎仓库的**共享决策库**（`src/core.cjs`，
+同步自 [`cyqmq/mirrorgate-go`](https://github.com/cyqmq/mirrorgate-go) 的权威 `core.js`，UMD 纯函数：
+`parseGitHubInput` + `mirrorURL` + `rankCandidates`），因此评分/排序/熔断语义与路由页、`go.` Worker **完全一致**。
 
 ## 接口
 
@@ -42,7 +43,7 @@ GET /_health                      JSON { ok, mirrors, baselineAge, stale }
 
 - `src/index.js` Worker：`/r`、`/api/route`、`/_health`，拉取并缓存实时基线
 - `src/routing.mjs` 决策包装：`applyBaseline` + `parseURL` + `route` + `findByVia`
-- `src/core.cjs` 共享决策库（同步自 `mirrorgate/site/assets/core.js`，UMD 纯函数）
+- `src/core.cjs` 共享决策库（同步自 `cyqmq/mirrorgate-go` 的权威 `core.js`，UMD 纯函数）
 - `src/mirrors.json` 镜像**定义**（由 `scripts/sync-mirrors.mjs` 从 mirrorgate 生成；不含实时基线）
 - `scripts/sync-mirrors.mjs` 从 mirrorgate 同步镜像目录
 - `test/` 决策库 + 全镜像 URL 构造单测
